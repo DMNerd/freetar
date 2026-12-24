@@ -19,6 +19,26 @@ REQUEST_HEADERS = {
 
 logger = logging.getLogger(__name__)
 
+TRIES = 3
+
+
+def fetch_store(url: str, **kwargs) -> dict:
+    """The data inside an Ultimate Guitar page.
+
+    Some requests get a new version of the page that comes without the data. Which one it is
+    changes from request to request, so asking again helps.
+    """
+    for attempt in range(1, TRIES + 1):
+        resp = requests.get(url, timeout=UPSTREAM_TIMEOUT, **kwargs)
+        logger.debug(f"Got {resp.status_code} for {resp.request.url} in {resp.elapsed.total_seconds():.2f}s")
+        resp.raise_for_status()
+        store = BeautifulSoup(resp.text, 'html.parser').find("div", {"class": "js-store"})
+        data = json.loads(store.attrs['data-content']) if store else {}
+        if "data" in data.get("store", {}).get("page", {}):
+            return data
+        logger.warning(f"Got a page without data (try {attempt} of {TRIES})")
+    raise FreetarError("Ultimate Guitar sent a page that Freetar can't read. Please try again.")
+
 
 @dataclass
 class SearchResult:
@@ -117,18 +137,11 @@ class Search:
     def __init__(self, value: str, page: int):
         try:
             if LOCAL_MODE:
-                resp = requests.get("https://www.ultimate-guitar.com/search.php",
-                                    params={"page": page, "search_type": "title", "value": value},
-                                    timeout=UPSTREAM_TIMEOUT,
-                                    headers=REQUEST_HEADERS)
+                data = fetch_store("https://www.ultimate-guitar.com/search.php",
+                                   params={"page": page, "search_type": "title", "value": value},
+                                   headers=REQUEST_HEADERS)
             else:
-                resp = requests.get(f"https://proxy.freetar.de/search.php?page={page}&search_type=title&value={quote(value)}",
-                                    timeout=UPSTREAM_TIMEOUT)
-            logger.debug(f"Got {resp.status_code} for {resp.request.url} in {resp.elapsed.total_seconds():.2f}s")
-            resp.raise_for_status()
-            bs = BeautifulSoup(resp.text, 'html.parser') # data can be None
-            data = bs.find("div", {"class": "js-store"}) # KeyError
-            data = json.loads(data.attrs['data-content'])
+                data = fetch_store(f"https://proxy.freetar.de/search.php?page={page}&search_type=title&value={quote(value)}")
             self.results = self.get_results(data)
             self.total_pages = data['store']['page']['data']['pagination']['total']
             self.current_page = data['store']['page']['data']['pagination']['current']
@@ -212,18 +225,9 @@ def get_chords(s: SongDetail) -> SongDetail:
 def ug_tab(url_path: str):
     try:
         if LOCAL_MODE:
-            resp = requests.get("https://tabs.ultimate-guitar.com/tab/" + str(url_path),
-                                timeout=UPSTREAM_TIMEOUT,
-                                headers=REQUEST_HEADERS)
+            data = fetch_store("https://tabs.ultimate-guitar.com/tab/" + str(url_path), headers=REQUEST_HEADERS)
         else:
-            resp = requests.get("https://tabs.proxy.freetar.de/tab/" + url_path,
-                                timeout=UPSTREAM_TIMEOUT)
-        logger.debug(f"Got {resp.status_code} for {resp.request.url} in {resp.elapsed.total_seconds():.2f}s")
-        resp.raise_for_status()
-        bs = BeautifulSoup(resp.text, 'html.parser')
-        data = bs.find("div", {"class": "js-store"})
-        data = data.attrs['data-content']
-        data = json.loads(data)
+            data = fetch_store("https://tabs.proxy.freetar.de/tab/" + url_path)
         s = SongDetail(data)
         s.chords, s.fingers_for_strings = get_chords(s)
         return s
