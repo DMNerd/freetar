@@ -12,15 +12,9 @@
       
   <div class="col-sm col-md-4 col-lg-3">
      View on <a class="d-print-none" href="{{ tab.tab_url }}?no_redirect">Ultimate Guitar</a>
-     {% if dissonance_url or mytabs_url %}
-     {% set song = tab.tab_url.split("/tab/")[-1] %}
+     {% if guitarstack_url %}
      <div class="d-print-none mt-2">
-       {% if dissonance_url %}
-       <a class="btn btn-sm btn-primary mb-1" href="{{ dissonance_url }}/bridge/chords.html?s={{ song|urlencode }}">Save to Dissonance</a>
-       {% endif %}
-       {% if mytabs_url and ("tab" in tab._type|lower or "bass" in tab._type|lower) %}
-       <a class="btn btn-sm btn-secondary mb-1" href="{{ mytabs_url }}/bridge/tabs.html?s={{ song|urlencode }}">Save to It's MyTabs</a>
-       {% endif %}
+       <a class="btn btn-sm btn-primary" id="guitarstack" href="{{ guitarstack_url }}/songs/new">Save to Guitarstack</a>
      </div>
      {% endif %}
   </div>
@@ -111,6 +105,18 @@
     <div class="tab font-monospace">
         {{ tab.tab | safe }} 
     </div>
+
+    {% if guitarstack_url %}
+    <script>
+    // Hands over the song as it is shown. The part of an address after # is not sent to any server.
+    document.getElementById("guitarstack").addEventListener("click", (event) => {
+        const about = {{ {"Title": tab.song_name, "Artist": tab.artist_name, "Capo": tab.capo or "", "Tuning": tab.tuning or "", "Source": tab.tab_url} | tojson }};
+        const head = Object.entries(about).filter(([, value]) => value).map(([name, value]) => name + ": " + value);
+        const song = document.querySelector(".tab").innerText;
+        event.currentTarget.href = {{ guitarstack_url | tojson }} + "/songs/new#text=" + encodeURIComponent(head.join("\n") + "\n\n" + song);
+    });
+    </script>
+    {% endif %}
 
     {% if tab.alternatives %}
     <div class="d-print-none mt-4">

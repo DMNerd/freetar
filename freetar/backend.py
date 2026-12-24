@@ -24,8 +24,7 @@ FREETAR_CACHING = os.environ.get("FREETAR_CACHING", "ram")
 CACHE_TIMEOUT = int(os.environ.get("FREETAR_CACHE_TIMEOUT", 0))
 CACHE_THRESHOLD = int(os.environ.get("FREETAR_CACHE_THRESHOLD", 100000))
 CACHE_DIR = os.environ.get("FREETAR_CACHE_DIR", "/tmp")
-DISSONANCE_URL = os.environ.get("FREETAR_DISSONANCE_URL", "").rstrip("/")
-MYTABS_URL = os.environ.get("FREETAR_MYTABS_URL", "").rstrip("/")
+GUITARSTACK_URL = os.environ.get("FREETAR_GUITARSTACK_URL", "").rstrip("/")
 
 if FREETAR_CACHING == "off":
     logger.info("Disabling caching")
@@ -60,8 +59,7 @@ Minify(app=app, html=True, js=True, cssless=True)
 def export_variables():
     return {
         'version': get_version(),
-        'dissonance_url': DISSONANCE_URL,
-        'mytabs_url': MYTABS_URL,
+        'guitarstack_url': GUITARSTACK_URL,
     }
 
 
