@@ -12,6 +12,17 @@
       
   <div class="col-sm col-md-4 col-lg-3">
      View on <a class="d-print-none" href="{{ tab.tab_url }}?no_redirect">Ultimate Guitar</a>
+     {% if dissonance_url or mytabs_url %}
+     {% set song = tab.tab_url.split("/tab/")[-1] %}
+     <div class="d-print-none mt-2">
+       {% if dissonance_url %}
+       <a class="btn btn-sm btn-primary mb-1" href="{{ dissonance_url }}/bridge/chords.html?s={{ song|urlencode }}">Save to Dissonance</a>
+       {% endif %}
+       {% if mytabs_url and ("tab" in tab._type|lower or "bass" in tab._type|lower) %}
+       <a class="btn btn-sm btn-secondary mb-1" href="{{ mytabs_url }}/bridge/tabs.html?s={{ song|urlencode }}">Save to It's MyTabs</a>
+       {% endif %}
+     </div>
+     {% endif %}
   </div>
 
   <div class="col-sm col-md-9 col-lg-9">

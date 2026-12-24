@@ -31,6 +31,7 @@ After successful installation, there is an executable called `freetar` in the PA
 * `FREETAR_CACHE_TIMEOUT` (how log should tabs be cached in memory, reduces the requests to Ultimate Guitar, defaults to 0 (inifnity), only needed if `ram` or `disk` caching is used)
 * `CACHE_THRESHOLD` amount of files to cache, default 100000
 * `FREETAR_CACHE_DIR` (location of disk cache, defaults to /tmp)
+* `FREETAR_DISSONANCE_URL` and `FREETAR_MYTABS_URL` (addresses of these apps in [Guitarstack](https://github.com/DMNerd/guitarstack); each one adds a save button to the song page)
 * `FREETAR_LOCAL=1` fetches directly from Ultimate Guitar instead of the public Freetar proxies.
 
 **PyPi**  

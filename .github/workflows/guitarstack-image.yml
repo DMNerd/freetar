@@ -1,0 +1,15 @@
+# Push a tag "gs-<upstream version>-<build>" (gs-1.2.3-1) to publish the image <upstream version>-<build>.
+name: Guitarstack image
+
+on:
+  push:
+    tags: ["gs-*"]
+
+jobs:
+  image:
+    permissions:
+      contents: read
+      packages: write
+    uses: DMNerd/guitarstack/.github/workflows/image.yml@main
+    with:
+      version-prefix: gs-
