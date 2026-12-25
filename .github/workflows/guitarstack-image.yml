@@ -4,9 +4,12 @@ name: Guitarstack image
 on:
   push:
     tags: ["gs-*"]
+  # keep-up.yml starts it this way, on the tag
+  workflow_dispatch:
 
 jobs:
   image:
+    if: startsWith(github.ref, 'refs/tags/gs-')
     permissions:
       contents: read
       packages: write

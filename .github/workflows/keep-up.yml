@@ -1,0 +1,46 @@
+# Looks for a new release of the original Freetar every day. Merges it, tests it together with our
+# changes and publishes the image. When something doesn't fit, the run fails and nothing is published.
+name: Keep up with Freetar
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+concurrency: keep-up
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  keep-up:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # GitHub stops the schedule of a repository that is quiet for 60 days. This starts the count again.
+      - name: Keep the schedule running
+        run: gh api --method PUT "repos/$GITHUB_REPOSITORY/actions/workflows/keep-up.yml/enable"
+      - uses: actions/checkout@v6
+        with:
+          ref: single-app
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - name: Merge and test
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          tag=$(sh .github/keep-up.sh)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: steps.merge.outputs.tag
+        env:
+          TAG: ${{ steps.merge.outputs.tag }}
+        run: |
+          git push --atomic origin HEAD:single-app "refs/tags/$TAG"
+          # A tag pushed from a workflow starts no other workflow, so the image is asked for
+          gh workflow run guitarstack-image.yml --ref "$TAG"
